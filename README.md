@@ -2,9 +2,25 @@
 
 Meetings end with "I'll send it by Friday" and then nothing happens, because nobody chases. Followthrough is the
 chaser. It records the meeting, understands it with your own brain (people, teams, terms), mails everyone what they
-picked up, then follows up with each owner on their date and keeps going until it is done. Replies like "done",
-"by Friday", "2-3 days" or "blocked on finance" are read automatically and set the next check. Every morning you
-get one digest: what slipped, what is blocked, what is due, and what got done.
+picked up, then follows up with each owner on their date and keeps going until it is done.
+
+## Why we built it
+
+Three things go wrong after every meeting in an Indian company, and no notetaker fixes them.
+
+1. **Hinglish notes are poor.** Most meetings mix Hindi and English, and the usual tools are built for American
+   English. Names come out wrong, numbers come out wrong, and half the sentences are guesses. Followthrough uses
+   Sarvam, built for Indian languages, and primes it with your people's names and your own terms.
+2. **The summary has no context.** A generic summary does not know that "AK" is Akshay Kulkarni in Growth, that
+   "the pack" means the board finance pack, or that Akshay already promised the same numbers last Tuesday. Your
+   brain (a people list and a glossary) gives every meeting that context, so items get the right owner, the right
+   email and the right history.
+3. **Nobody follows up.** After the meeting, twenty other things happen. Promises are forgotten by both sides, and
+   the person who asked ends up chasing by memory, weeks later. Followthrough sends one recap after your OK, then
+   checks with each person on the date they gave, reads their reply, moves the date if they say "2-3 days", and
+   tells you when someone goes quiet. Every morning you see what slipped, what is blocked and what got done.
+
+The notes are the by-product. The follow-up is the product.
 
 ![Followthrough in five steps: listen, find the promises, your OK, chase, done](docs/demo.gif)
 
