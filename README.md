@@ -6,7 +6,7 @@ picked up, then follows up with each owner on their date and keeps going until i
 "by Friday", "2-3 days" or "blocked on finance" are read automatically and set the next check. Every morning you
 get one digest: what slipped, what is blocked, what is due, and what got done.
 
-![Followthrough: approve the recap, read replies, see who is blocked](docs/demo.gif)
+![Followthrough in five steps: listen, find the promises, your OK, chase, done](docs/demo.gif)
 
 ## Who it is for
 
@@ -116,7 +116,7 @@ reply read. Sarvam bills per hour of audio (see their pricing).
 
 | Command | What it does |
 |---|---|
-| `uv run ft serve` | The app on http://localhost:4840, with the chase loop running every 15 minutes |
+| `uv run ft serve` | The app on http://localhost:4840, with the chase loop running every 15 minutes. http://localhost:4840/live is the five-step story above, for showing people |
 | `uv run ft add-audio rec.m4a --title "..." --attendees "Akshay, priya@x.com"` | Process a recording file |
 | `uv run ft add-notes notes.txt --title "..."` | Process notes or a transcript |
 | `uv run ft import-wispr --days 3` | Pull finished Wispr Flow meetings from this Mac (the app does this every minute on its own) |

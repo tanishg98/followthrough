@@ -56,6 +56,12 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/live")
+def live():
+    """The five-step story, for showing people how it works. Read-only."""
+    return FileResponse(STATIC / "live.html")
+
+
 @app.get("/static/{name}")
 def static(name: str):
     f = (STATIC / name).resolve()

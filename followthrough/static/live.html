@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Followthrough: Live</title>
+<link rel="stylesheet" href="/static/live.css">
+</head>
+<body>
+<div class="live">
+  <header class="bar">
+    <a class="back" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"/></svg>Back to the app</a>
+    <span class="brand"><span class="mark" aria-hidden="true"></span>Followthrough</span>
+    <span class="on"><span class="pulse" aria-hidden="true"></span>Live</span>
+  </header>
+
+  <h1 class="headline" id="headline">Every promise in a meeting gets chased till it is done.</h1>
+  <p class="sub" id="sub">Record, find who owes what, one OK from you, then it follows up by itself.</p>
+
+  <section class="flow" aria-label="How a meeting becomes done work">
+    <div class="rail" aria-hidden="true"><span class="fill" id="fill"></span></div>
+    <div class="stage" data-i="0"><div class="sh"><span class="n">1</span><b>Listen</b></div><small>Your recorder or Wispr Flow</small>
+      <div class="sc"><div class="src" id="l-src"></div><div class="lines" id="l-lines"></div></div></div>
+    <div class="stage" data-i="1"><div class="sh"><span class="n">2</span><b>Find</b></div><small>Owner, email, date, their words</small>
+      <div class="sc"><div class="src" id="p-src"></div><div class="task" id="p-task"></div><div class="tags" id="p-tags"></div><div class="quote" id="p-quote"></div></div></div>
+    <div class="stage" data-i="2"><div class="sh"><span class="n">3</span><b>Your OK</b></div><small>One recap, nothing leaves without it</small>
+      <div class="sc"><div class="src" id="o-src"></div><div class="draft" id="o-draft"></div><button class="ok" id="o-btn" type="button" tabindex="-1">Approve</button></div></div>
+    <div class="stage" data-i="3"><div class="sh"><span class="n">4</span><b>Chase</b></div><small>On their date, then every few days</small>
+      <div class="sc"><div class="src" id="c-src"></div><div class="thread" id="c-thread"></div></div></div>
+    <div class="stage" data-i="4"><div class="sh"><span class="n">5</span><b>Done</b></div><small>Your 9:00 digest</small>
+      <div class="sc"><div class="src">This morning</div><ul class="done" id="d-list"></ul></div></div>
+  </section>
+
+  <section class="stats" id="stats" aria-label="So far"></section>
+</div>
+<script src="/static/live.js"></script>
+</body>
+</html>
