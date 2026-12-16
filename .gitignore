@@ -1,0 +1,14 @@
+# Your meetings, people, keys and Gmail token never go in git
+.env
+config.toml
+data/
+brain/people.csv
+brain/terms.md
+credentials.json
+token.json
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.DS_Store
+.impeccable/

@@ -1,0 +1,34 @@
+# Copy to config.toml and edit. Every setting has a safe default.
+
+[owner]
+name = "Your Name"
+email = "you@yourcompany.com"      # the Gmail / Google Workspace account that sends mails and reads replies
+timezone = "Asia/Kolkata"
+
+[mail]
+# review: every mail waits in the Outbox until you click Approve (start here).
+# auto:   follow-ups send themselves on schedule; the first recap of a meeting still waits for you.
+mode = "review"
+# dry-run: mails are written to data/outbox/*.eml and nothing leaves your Mac. gmail: real sending.
+backend = "dry-run"
+cc_me_on_followups = false
+sign_off = "Your first name"
+
+[chase]
+default_days = 3            # no date given in the meeting: first check after 3 working days
+heads_up_days_before = 1    # due more than 3 days out: a short reminder the working day before
+nudge_every_days = 2        # still open after a check: ask again every 2 working days
+max_nudges = 3              # after 3 unanswered checks it stops mailing and goes to your digest as slipping
+send_from_hour = 10         # only send between 10:00 ...
+send_until_hour = 19        # ... and 19:00, your time
+workdays = [0, 1, 2, 3, 4]  # Monday = 0
+digest_hour = 9             # your daily digest: done, due today, slipping, blocked
+
+[llm]
+backend = "api"             # api: Anthropic API key. claude-cli: Claude Code on a Max plan (`claude` on PATH)
+model = "claude-opus-5-5"
+cli_model = "opus"
+
+[stt]
+model = "saaras:v4"
+mode = "codemix"            # Hinglish

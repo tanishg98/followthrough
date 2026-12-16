@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Followthrough</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><b>Followthrough</b><span class="mode" id="mode"></span></div>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-t="today" aria-pressed="true">Today</button>
+    <button type="button" data-t="people">People</button>
+    <button type="button" data-t="meetings">Meetings</button>
+  </nav>
+  <div class="acts">
+    <button class="b" id="notes-btn" type="button">Add notes</button>
+    <button class="b pri" id="rec-btn" type="button"><span class="rdot" aria-hidden="true"></span>Record</button>
+  </div>
+</header>
+
+<main class="col" id="view"></main>
+
+<form class="ask" id="ask-form">
+  <div class="answer" id="answer" hidden></div>
+  <div class="box"><input id="ask" placeholder="Ask anything: what is Akshay late on? what came out of Monday's review?" aria-label="Ask"><button class="send" type="submit" aria-label="Ask">&#8593;</button></div>
+</form>
+
+<dialog class="modal" id="rec">
+  <h2>Record a meeting</h2>
+  <div class="recbox">
+    <button class="big" id="rec-go" type="button" aria-label="Start recording"><span></span></button>
+    <div><div class="timer" id="timer">00:00</div><div class="meter"><i id="level"></i></div><div class="hint" id="rec-hint">Mic only. Tick below to also capture a Google Meet or Zoom tab.</div></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="tab-audio"> Also record a browser tab's sound (online meetings)</label>
+  <label>Title <input id="rec-title" placeholder="Weekly growth review"></label>
+  <label>Who was there <input id="rec-people" placeholder="Akshay, priya@company.com"></label>
+  <div class="row"><button class="b" type="button" data-close>Cancel</button><span class="sp"></span><button class="b pri" id="rec-save" type="button" disabled>Stop and process</button></div>
+</dialog>
+
+<dialog class="modal" id="notes">
+  <h2>Add notes or a transcript</h2>
+  <label>Title <input id="n-title" placeholder="Weekly growth review"></label>
+  <label>Who was there <input id="n-people" placeholder="Akshay, priya@company.com"></label>
+  <label>Notes or transcript <textarea id="n-text" rows="10" placeholder="Paste from Wispr Flow, Granola, Notion or your own notes"></textarea></label>
+  <div class="row"><button class="b" type="button" data-close>Cancel</button><span class="sp"></span><button class="b pri" id="n-save" type="button">Find the action items</button></div>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

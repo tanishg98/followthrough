@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starts Followthrough at login and restarts it if it stops.
+     1. Replace /PATH/TO/followthrough below with the folder you cloned (twice), and check the uv path (`which uv`).
+     2. cp scripts/com.followthrough.serve.plist ~/Library/LaunchAgents/
+     3. launchctl load ~/Library/LaunchAgents/com.followthrough.serve.plist
+     Logs: /tmp/followthrough.log -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.followthrough.serve</string>
+  <key>ProgramArguments</key><array>
+    <string>/opt/homebrew/bin/uv</string><string>run</string><string>--project</string><string>/PATH/TO/followthrough</string>
+    <string>ft</string><string>serve</string>
+  </array>
+  <key>WorkingDirectory</key><string>/PATH/TO/followthrough</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/followthrough.log</string>
+  <key>StandardErrorPath</key><string>/tmp/followthrough.log</string>
+</dict></plist>
