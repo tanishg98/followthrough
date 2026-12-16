@@ -9,7 +9,7 @@ SCHEMA = """
 create table if not exists meetings(
   id integer primary key, title text, date text, source text, source_id text, audio text,
   status text, error text, transcript text, summary text default '[]', decisions text default '[]',
-  fixes text default '[]', attendees text default '[]', created_at text);
+  fixes text default '[]', attendees text default '[]', calendar_id text default '', created_at text);
 create table if not exists items(
   id integer primary key, meeting_id integer, owner_name text, owner_email text, task text,
   due text default '', due_text text default '', evidence text default '', status text default 'open',
@@ -34,6 +34,10 @@ def connect():
     con = sqlite3.connect(config.DATA / "followthrough.db", check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("pragma table_info(meetings)")}
+    if "calendar_id" not in cols:  # databases made before calendar support
+        con.execute("alter table meetings add column calendar_id text default ''")
+        con.commit()
     return con
 
 

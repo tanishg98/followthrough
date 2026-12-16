@@ -32,7 +32,10 @@ def main(argv=None):
     sim.add_argument("text")
     sim.add_argument("--from", dest="sender", default=None)
     sub.add_parser("items", help="list open items")
-    sub.add_parser("gmail-auth", help="connect your Gmail once (opens a browser)")
+    sub.add_parser("gmail-auth", help="connect your Google account once: Gmail and Calendar (opens a browser)")
+    sub.add_parser("calendar", help="today's meetings from Google Calendar")
+    say = sub.add_parser("say", help="a command in plain words, same as the mic button: 'approve the recap', 'mark 3 done'")
+    say.add_argument("text")
     args = ap.parse_args(argv)
 
     if args.cmd == "serve":
@@ -74,6 +77,16 @@ def main(argv=None):
     elif args.cmd == "gmail-auth":
         from . import mailer
         mailer.gmail_auth()
+    elif args.cmd == "calendar":
+        from . import gcal
+        if not gcal.enabled():
+            raise SystemExit("Run `ft gmail-auth` first to connect Google Calendar.")
+        for e in gcal.fetch():
+            print(f"{e['start'][11:16]} to {e['end'][11:16]}  {e['title']}  ({', '.join(e['attendees']) or 'just you'})")
+    elif args.cmd == "say":
+        from . import commands
+        r = commands.run(args.text)
+        print(r.get("did") or r.get("answer", ""))
 
 
 def show_meeting(mid):

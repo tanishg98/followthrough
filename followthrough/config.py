@@ -19,6 +19,9 @@ DEFAULTS = {
               "send_from_hour": 10, "send_until_hour": 19, "workdays": [0, 1, 2, 3, 4], "digest_hour": 9},
     "llm": {"backend": "api", "model": "claude-opus-5-5", "cli_model": "opus"},
     "stt": {"model": "saaras:v4", "mode": "codemix"},
+    "calendar": {"enabled": True, "refresh_minutes": 5, "solo_events": False},
+    "wispr": {"auto": True, "days": 1},
+    "voice": {"enabled": True, "language": "unknown"},
 }
 
 

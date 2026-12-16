@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import config, db, engine, llm, pipeline
+from . import commands, config, db, engine, gcal, llm, pipeline, wispr
 
 STATIC = Path(__file__).parent / "static"
 LOOP = True
@@ -36,12 +36,19 @@ def start_loop():
 
 
 def _loop():
+    """Every minute: calendar and Wispr Flow, so a meeting that just ended is processed within a minute or two.
+    Every 15 minutes: the chase loop (replies, follow-ups, digest)."""
+    n = 0
     while True:
         try:
-            engine.tick()
+            gcal.watch()
+            wispr.watch()
+            if n % 15 == 0:
+                engine.tick()
         except Exception as e:
             db.put("last_error", f"{type(e).__name__}: {e}"[:300])
-        time.sleep(15 * 60)
+        n += 1
+        time.sleep(60)
 
 
 @app.get("/")
@@ -72,15 +79,18 @@ def state():
         m["item_ids"] = json.loads(m["item_ids"] or "[]")
     return {"items": items, "meetings": meetings, "mails": mails, "me": config.CFG["owner"],
             "mail": {k: config.CFG["mail"][k] for k in ("mode", "backend")}, "max_nudges": config.CFG["chase"]["max_nudges"],
-            "last_tick": db.get("last_tick"), "last_error": db.get("last_error"), "today": config.today().isoformat()}
+            "last_tick": db.get("last_tick"), "last_error": db.get("last_error"), "today": config.today().isoformat(),
+            "calendar": {"connected": gcal.enabled(), **(gcal.live() if gcal.enabled() else {"on": None, "next": None, "ended": []})},
+            "wispr": wispr.installed() and config.CFG["wispr"]["auto"], "voice": config.CFG["voice"]["enabled"]}
 
 
 @app.post("/api/meetings/audio")
-async def add_audio(file: UploadFile = File(...), title: str = Form(""), attendees: str = Form(""), date: str = Form("")):
+async def add_audio(file: UploadFile = File(...), title: str = Form(""), attendees: str = Form(""), date: str = Form(""),
+                    calendar_id: str = Form("")):
     suffix = Path(file.filename or "rec.webm").suffix or ".webm"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(await file.read())
-    mid = pipeline.new_meeting(title, date or None, attendees.split(","), audio=Path(tmp.name))
+    mid = pipeline.new_meeting(title, date or None, attendees.split(","), audio=Path(tmp.name), calendar_id=calendar_id)
     Path(tmp.name).unlink(missing_ok=True)
     pipeline.process_async(mid)
     return {"id": mid}
@@ -92,7 +102,7 @@ async def add_notes(request: Request):
     if not (b.get("text") or "").strip():
         raise HTTPException(400, "Paste the notes or transcript first.")
     mid = pipeline.new_meeting(b.get("title", ""), b.get("date") or None, (b.get("attendees") or "").split(","),
-                               transcript=b["text"], source="notes")
+                               transcript=b["text"], source="notes", calendar_id=b.get("calendar_id") or "")
     pipeline.process_async(mid)
     return {"id": mid}
 
@@ -141,3 +151,48 @@ async def ask(request: Request):
         return {"answer": llm.answer(qn, engine.context())}
     except Exception as e:
         return {"answer": f"I could not answer that: {e}"}
+
+
+@app.post("/api/command")
+async def command(request: Request):
+    """A typed command: same path as voice, without the microphone."""
+    text = ((await request.json()).get("text") or "").strip()[:4000]
+    if not text:
+        raise HTTPException(400, "Say something.")
+    try:
+        return commands.run(text)
+    except Exception as e:
+        return {"said": text, "did": "", "answer": f"I could not do that: {e}"}
+
+
+@app.post("/api/voice")
+async def voice(file: UploadFile = File(...)):
+    """A short clip from the mic button: Sarvam hears it, Claude turns it into a command, the command runs."""
+    with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as tmp:
+        tmp.write(await file.read())
+    try:
+        text = commands.transcribe(tmp.name)
+    except Exception as e:
+        return {"said": "", "did": "", "answer": str(e)}
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+    if not text:
+        return {"said": "", "did": "", "answer": "I did not hear anything. Try again, a bit closer to the mic."}
+    try:
+        return commands.run(text)
+    except Exception as e:
+        return {"said": text, "did": "", "answer": f"I heard you but could not do it: {e}"}
+
+
+@app.post("/api/calendar/refresh")
+def calendar_refresh():
+    if not gcal.enabled():
+        return {"ok": False, "error": "Run `ft gmail-auth` to connect Google Calendar."}
+    gcal.fetch()
+    return {"ok": True, "events": len(gcal.events())}
+
+
+@app.post("/api/calendar/{event_id}/dismiss")
+def calendar_dismiss(event_id: str):
+    gcal.dismiss(event_id)
+    return {"ok": True}

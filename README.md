@@ -18,6 +18,14 @@ Anyone who runs a lot of meetings, hands out a lot of asks, and has no time to c
 - **You approve the recap** once. Then each owner gets a short check-in on their date, a heads-up before far-off dates, and a nudge every couple of working days while it stays open. One mail per person per meeting, in working hours only.
 - **Replies run the schedule.** "Will come back in 2-3 days" moves the next check to that day. "Blocked on X" goes to your digest. "Priya has it now" moves it to Priya.
 - **After 3 unanswered reminders** it stops mailing that person and tells you the item is slipping, so the escalation is yours to make.
+- **Calendar.** Today's meetings show in the app. The one happening now gets a one-click Record with the title and
+  people from the invite. When a meeting ends, its Wispr Flow recording is matched and processed on its own; if
+  nothing was captured, Today asks you for notes, so the recap still goes out the same hour.
+- **Wispr Flow, hands off.** Every minute the app checks for meetings Wispr finished and runs them through. Nothing
+  to paste.
+- **Voice.** Hold the mic (or Option+Space) and say it: "approve the recap", "mark 3 done", "Akshay said Friday",
+  "Priya is blocked on finance", "what is Akshay late on". Sarvam hears Hinglish, Claude maps it to the exact
+  button you would have clicked, and the app tells you what it did. Typed commands in the same box work the same.
 - **Ask** anything: "what is Akshay late on?", "what came out of Monday's review?"
 
 Why it is built this way: Sarvam is made for Indian languages, so Hinglish and Indian names come through properly,
@@ -31,7 +39,9 @@ click. Setup takes about 15 minutes, below.
 ## How it works
 
 ```
-Record / paste notes / Wispr Flow
+Google Calendar: what is on, who is in it, when it ended
+        |
+Record (one click, prefilled) / Wispr Flow (picked up on its own) / paste notes
         |
    Sarvam speech to text (Hinglish, speakers, your names as hints)
         |
@@ -45,6 +55,8 @@ Record / paste notes / Wispr Flow
      send          ->  review mode: you approve each one; auto mode: sends in working hours
         |
    Your digest at 9:00: slipping, blocked, due today, promised dates, done, questions for you
+
+   Any time, by voice or typed: "approve it", "mark 3 done", "Akshay said Friday", "what is late?"
 ```
 
 ## Setup (about 15 minutes)
@@ -62,11 +74,12 @@ Record / paste notes / Wispr Flow
 4. Try it safely (dry run is the default): **Add notes**, paste a meeting transcript, and watch the items and the
    recap appear in Today. Approve it: the mail is written to `data/outbox/` instead of being sent. Pretend someone
    replied: `uv run ft simulate-reply 1 "will share in 2-3 days"`, then **Check replies now**.
-5. Connect Gmail when you are happy:
+5. Connect Google when you are happy (Gmail to send and read replies, Calendar for today's meetings):
    - In Google Cloud Console: create a project, enable the **Gmail API**, create an **OAuth client ID** of type
      *Desktop app*, download it as `credentials.json` into this folder.
+   - Also enable the **Google Calendar API** in the same project.
    - `uv run ft gmail-auth` (opens a browser once), then set `backend = "gmail"` under `[mail]` in `config.toml`.
-   - Mails now go from your own account and replies are read from the same threads.
+   - Mails now go from your own account, replies are read from the same threads, and Today shows your meetings.
 6. Keep it running: `scripts/com.followthrough.serve.plist` starts it at login on a Mac (instructions inside).
    Or run `uv run ft tick` from cron every 15 minutes.
 
@@ -86,7 +99,8 @@ No Anthropic API key? If you use Claude Code on a Max plan, set `backend = "clau
 
 | What | Where |
 |---|---|
-| Audio of the meeting | Sarvam, for transcription |
+| Audio of the meeting, and your voice commands | Sarvam, for transcription |
+| Calendar events for today | Read from Google, kept in the local database |
 | Transcript, item list, replies | Anthropic (Claude), to extract items and read replies |
 | Mails | Your Gmail account (or files in `data/outbox/` in dry run) |
 | Everything else | `data/followthrough.db` on your machine |
@@ -105,7 +119,9 @@ reply read. Sarvam bills per hour of audio (see their pricing).
 | `uv run ft serve` | The app on http://localhost:4840, with the chase loop running every 15 minutes |
 | `uv run ft add-audio rec.m4a --title "..." --attendees "Akshay, priya@x.com"` | Process a recording file |
 | `uv run ft add-notes notes.txt --title "..."` | Process notes or a transcript |
-| `uv run ft import-wispr --days 3` | Pull finished Wispr Flow meetings from this Mac |
+| `uv run ft import-wispr --days 3` | Pull finished Wispr Flow meetings from this Mac (the app does this every minute on its own) |
+| `uv run ft calendar` | Today's meetings from Google Calendar |
+| `uv run ft say "approve the recap"` | A command in plain words, same as the mic button |
 | `uv run ft tick` | Read replies, plan follow-ups, send what is due, digest |
 | `uv run ft outbox` / `uv run ft approve 7` / `uv run ft approve all` | The approval queue from the terminal |
 | `uv run ft items` | Everything open, by next check |
@@ -124,11 +140,14 @@ reply read. Sarvam bills per hour of audio (see their pricing).
 | `followthrough/engine.py` | The chase loop: replies, schedule, sending, digest |
 | `followthrough/compose.py` | The words in every mail |
 | `followthrough/mailer.py` | Gmail send and read, or dry-run files |
+| `followthrough/gcal.py` | Google Calendar: today's meetings, the one on now, the one that just ended |
+| `followthrough/wispr.py` | Wispr Flow watcher: finished meetings in, matched to the calendar |
+| `followthrough/commands.py` | Voice and typed commands: Sarvam hears, Claude picks the action, the button code runs it |
 | `followthrough/server.py`, `static/` | The app |
 
 ## Next steps worth building
 
-- Google Calendar: fill attendees from the invite, and record automatically when a meeting starts.
+- Record automatically when a calendar meeting starts (browsers need a click to open the mic; a menu-bar app would not).
 - Live captions while recording (Sarvam streaming), and a phone recorder.
 - WhatsApp or Slack nudges for people who do not live in email.
 - Team leads in the people list, so a slipping item can be escalated to the right person with one click.

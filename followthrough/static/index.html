@@ -24,7 +24,7 @@
 
 <form class="ask" id="ask-form">
   <div class="answer" id="answer" hidden></div>
-  <div class="box"><input id="ask" placeholder="Ask anything: what is Akshay late on? what came out of Monday's review?" aria-label="Ask"><button class="send" type="submit" aria-label="Ask">&#8593;</button></div>
+  <div class="box"><input id="ask" placeholder="Ask or tell it: what is Akshay late on? approve the recap. mark 3 done." aria-label="Ask or command"><button class="mic" id="mic" type="button" aria-label="Hold to talk" title="Hold to talk, or click to start and stop"><span></span></button><button class="send" type="submit" aria-label="Send">&#8593;</button></div>
 </form>
 
 <dialog class="modal" id="rec">
@@ -36,6 +36,7 @@
   <label class="chk"><input type="checkbox" id="tab-audio"> Also record a browser tab's sound (online meetings)</label>
   <label>Title <input id="rec-title" placeholder="Weekly growth review"></label>
   <label>Who was there <input id="rec-people" placeholder="Akshay, priya@company.com"></label>
+  <input type="hidden" id="rec-cal">
   <div class="row"><button class="b" type="button" data-close>Cancel</button><span class="sp"></span><button class="b pri" id="rec-save" type="button" disabled>Stop and process</button></div>
 </dialog>
 
@@ -43,6 +44,7 @@
   <h2>Add notes or a transcript</h2>
   <label>Title <input id="n-title" placeholder="Weekly growth review"></label>
   <label>Who was there <input id="n-people" placeholder="Akshay, priya@company.com"></label>
+  <input type="hidden" id="n-cal">
   <label>Notes or transcript <textarea id="n-text" rows="10" placeholder="Paste from Wispr Flow, Granola, Notion or your own notes"></textarea></label>
   <div class="row"><button class="b" type="button" data-close>Cancel</button><span class="sp"></span><button class="b pri" id="n-save" type="button">Find the action items</button></div>
 </dialog>

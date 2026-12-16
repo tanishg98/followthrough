@@ -17,11 +17,11 @@ def _people(entries):
     return out
 
 
-def new_meeting(title="", date=None, attendees=None, transcript="", audio=None, source="recording", source_id=""):
+def new_meeting(title="", date=None, attendees=None, transcript="", audio=None, source="recording", source_id="", calendar_id=""):
     date = date or config.today().isoformat()
-    mid = db.x("""insert into meetings(title, date, source, source_id, audio, status, transcript, attendees, created_at)
-                  values(?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-               (title, date, source, source_id, "", "queued", transcript, json.dumps(_people(attendees)), db.stamp()))
+    mid = db.x("""insert into meetings(title, date, source, source_id, audio, status, transcript, attendees, calendar_id, created_at)
+                  values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               (title, date, source, source_id, "", "queued", transcript, json.dumps(_people(attendees)), calendar_id, db.stamp()))
     if audio:
         dst = config.DATA / "audio" / f"meeting-{mid}{audio.suffix or '.webm'}"
         shutil.copy(audio, dst)

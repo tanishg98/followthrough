@@ -1,12 +1,21 @@
-"""Optional: pull finished meetings from Wispr Flow on this Mac (its local database, opened READ-ONLY)."""
+"""Optional: pull finished meetings from Wispr Flow on this Mac (its local database, opened READ-ONLY).
+
+With [wispr] auto = true the app checks every minute, so a meeting that Wispr finished is in Followthrough, with its
+items and recap drafted, within a minute or two of it ending. Title and attendees come from the matching calendar
+event when there is one, else from Wispr's own calendar fields.
+"""
 import datetime as dt
 import json
 import os
 import sqlite3
 
-from . import config, db, pipeline
+from . import config, db, gcal, pipeline
 
 WISPR = os.path.expanduser("~/Library/Application Support/Wispr Flow")
+
+
+def installed():
+    return os.path.exists(f"{WISPR}/flow.sqlite")
 
 
 def _transcript(mid):
@@ -49,15 +58,16 @@ def _people(r):
     return [p for p in dict.fromkeys(out) if p]
 
 
-def import_new(days=3, process=True):
-    path = f"{WISPR}/flow.sqlite"
-    if not os.path.exists(path):
+def import_new(days=3, process=True, background=False):
+    """New finished Wispr meetings from the last `days` days, as Followthrough meeting ids."""
+    if not installed():
         raise SystemExit("Wispr Flow is not installed on this Mac.")
-    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{WISPR}/flow.sqlite?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = con.execute("""select m.*, c.participants as cal_participants from Meetings m
                           left join CalendarEvents c on c.externalId = m.calendarEventExternalId
                           where m.isDeleted = 0 and m.finalized = 1""").fetchall()
+    con.close()
     cutoff = config.today() - dt.timedelta(days=days)
     added = []
     for r in rows:
@@ -67,9 +77,23 @@ def import_new(days=3, process=True):
         text = _transcript(r["id"])
         if not text:
             continue
-        mid = pipeline.new_meeting(title=r["title"] or "", date=created.date().isoformat(), attendees=_people(r),
-                                   transcript=text, source="wispr", source_id=r["id"])
+        ev = gcal.match(created)  # the invite knows the real title and everyone's email
+        title = (ev or {}).get("title") or r["title"] or ""
+        people = list(dict.fromkeys(((ev or {}).get("attendees") or []) + _people(r)))
+        mid = pipeline.new_meeting(title=title, date=created.date().isoformat(), attendees=people, transcript=text,
+                                   source="wispr", source_id=r["id"], calendar_id=(ev or {}).get("id", ""))
         added.append(mid)
         if process:
-            pipeline.process(mid)
+            (pipeline.process_async if background else pipeline.process)(mid)
     return added
+
+
+def watch():
+    """Once a minute from the app. Quiet when Wispr is not installed or auto is off."""
+    if not config.CFG["wispr"]["auto"] or not installed():
+        return []
+    try:
+        return import_new(days=config.CFG["wispr"]["days"], background=True)
+    except Exception as e:
+        db.put("last_error", f"Wispr: {e}"[:300])
+        return []

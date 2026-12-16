@@ -13,7 +13,8 @@ from email.message import EmailMessage
 
 from . import config
 
-SCOPES = ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly"]
+SCOPES = ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly",
+          "https://www.googleapis.com/auth/calendar.readonly"]  # calendar: today's meetings in the app
 QUOTE = re.compile(r"^(On .{0,200}wrote:|-----Original Message-----|From: .+@.+|>)", re.M)
 
 
@@ -112,7 +113,7 @@ def gmail_auth():
     creds = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES).run_local_server(port=0)
     config.ensure_dirs()
     (config.DATA / "token.json").write_text(creds.to_json())
-    print("Gmail connected. Set [mail] backend = \"gmail\" in config.toml to send for real.")
+    print("Google connected: Gmail and Calendar. Set [mail] backend = \"gmail\" in config.toml to send for real.")
 
 
 _backend = None

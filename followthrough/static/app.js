@@ -44,6 +44,7 @@ function today(v) {
   sub.append(btn("Check replies now", "txt", async () => { const r = await post("/api/tick"); toast(`${r.replies} replies read, ${r.drafted} follow-ups drafted`); refresh(); }));
   v.append(sub);
   if (d.last_error) v.append(el("div", "err", "Last problem: " + d.last_error));
+  liveCards(v, d.calendar);
   section(v, "Processing", d.meetings.filter((m) => BUSY.has(m.status) || m.status === "failed"), meetingStatus);
   section(v, "Waiting for your OK", mails, mailCard, "Nothing to approve. New recaps and follow-ups land here.");
   section(v, "Slipping: no reply after reminders", open.filter(slipping), itemRow);
@@ -51,6 +52,21 @@ function today(v) {
   section(v, "Late", open.filter((i) => late(i) && !slipping(i) && i.status !== "blocked"), itemRow);
   section(v, "Due or promised today", open.filter((i) => (i.eta || i.due) === d.today), itemRow);
   section(v, "Nobody is chasing these: add an email", open.filter((i) => !i.owner_email), itemRow);
+}
+const hm = (iso) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+function liveCards(v, c) {
+  if (!c || !c.on && !c.next && !(c.ended || []).length) return;
+  const names = (e) => e.attendees.map((a) => a.split("@")[0]).join(", ");
+  const card = (e, when, cls, note, acts) => {
+    const r = el("div", "live"); r.append(el("div", "when " + (cls || ""), when));
+    const mid = el("div"); mid.append(el("div", "t", e.title), el("div", "m", [names(e), note].filter(Boolean).join("  ·  "))); r.append(mid, el("span", "sp"));
+    acts.forEach((a) => r.append(a)); v.append(r);
+  };
+  const prefill = (e) => { $("rec-title").value = e.title; $("rec-people").value = e.attendees.join(", "); $("rec-cal").value = e.id; $("n-title").value = e.title; $("n-people").value = e.attendees.join(", "); $("n-cal").value = e.id; };
+  if (c.on) card(c.on, "Now", "now", `${hm(c.on.start)} to ${hm(c.on.end)}`, [btn("Record this meeting", "pri", () => { prefill(c.on); $("rec").showModal(); })]);
+  (c.ended || []).forEach((e) => card(e, "Ended " + hm(e.end), "", S.d.wispr ? "Nothing from Wispr Flow yet. Paste notes if you have them." : "Nothing captured. Paste your notes.",
+    [btn("Add notes", "", () => { prefill(e); $("notes").showModal(); }), btn("Nothing to chase", "txt", async () => { await post(`/api/calendar/${encodeURIComponent(e.id)}/dismiss`); refresh(); })]));
+  if (c.next) card(c.next, "Next " + hm(c.next.start), "", "From your calendar. Record starts with the title and people filled in.", [btn("Record", "", () => { prefill(c.next); $("rec").showModal(); })]);
 }
 function meetingStatus(m) {
   const c = el("div", "card"), h = el("div", "card-h");
@@ -146,12 +162,62 @@ function meetings(v) {
   });
 }
 
-/* ---------- Ask ---------- */
+/* ---------- Ask or command (typed or spoken) ---------- */
+function showResult(r) {
+  const a = $("answer"); a.hidden = false; a.replaceChildren();
+  if (r.said) a.append(el("div", "said", "You said: " + r.said));
+  a.append(el("div", null, r.answer || r.did || "Done."));
+  if (r.did) { toast(r.did); refresh(); }
+}
 $("ask-form").onsubmit = async (e) => {
   e.preventDefault(); const q = $("ask").value.trim(); if (!q) return;
-  const a = $("answer"); a.hidden = false; a.textContent = "Thinking...";
-  try { a.textContent = (await post("/api/ask", { q })).answer; } catch (err) { a.textContent = "Could not answer: " + err.message; }
+  const a = $("answer"); a.hidden = false; a.textContent = "Thinking..."; $("ask").value = "";
+  try { showResult(await post("/api/command", { text: q })); } catch (err) { a.textContent = "Could not do that: " + err.message; }
 };
+
+/* Voice: hold the mic (or click to start and stop). Sarvam hears it on the server; if there is no Sarvam key the
+   browser's own speech recognition is used and the words go through the same command path. */
+const V = { mr: null, chunks: [], stream: null, sr: null, t: 0 };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+async function voiceStart() {
+  if (V.mr || V.sr) return;
+  $("mic").classList.add("on"); const a = $("answer"); a.hidden = false; a.textContent = "Listening...";
+  if (!S.d.voice) { a.textContent = "Voice is off in config.toml ([voice] enabled)."; $("mic").classList.remove("on"); return; }
+  try {
+    V.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    V.chunks = []; V.mr = new MediaRecorder(V.stream, { mimeType: "audio/webm;codecs=opus" });
+    V.mr.ondataavailable = (e) => e.data.size && V.chunks.push(e.data);
+    V.mr.start(250);
+  } catch (err) { a.textContent = "Mic not available: " + err.message; $("mic").classList.remove("on"); }
+}
+async function voiceStop() {
+  if (!V.mr) return;
+  const done = new Promise((res) => (V.mr.onstop = res)); V.mr.stop(); await done;
+  V.stream.getTracks().forEach((t) => t.stop()); const blob = new Blob(V.chunks, { type: "audio/webm" }); V.mr = null;
+  $("mic").classList.remove("on"); $("mic").classList.add("busy"); $("answer").textContent = "Heard you. Working on it...";
+  try {
+    const fd = new FormData(); fd.append("file", blob, "cmd.webm");
+    let r = await post("/api/voice", null, fd);
+    if (!r.said && /SARVAM_API_KEY/.test(r.answer || "") && SR) r = await browserSpeech();
+    showResult(r);
+  } catch (err) { $("answer").textContent = "Could not do that: " + err.message; }
+  $("mic").classList.remove("busy");
+}
+function browserSpeech() {  // no Sarvam key: Chrome's own recogniser, Indian English
+  return new Promise((res) => {
+    const sr = new SR(); sr.lang = "en-IN"; sr.interimResults = false; V.sr = sr;
+    $("answer").textContent = "No Sarvam key, so Chrome is listening instead. Say it again now.";
+    $("mic").classList.add("on");
+    sr.onresult = async (e) => { const t = e.results[0][0].transcript; $("answer").textContent = "Working on: " + t; res(await post("/api/command", { text: t }).catch((err) => ({ said: t, answer: err.message }))); };
+    sr.onerror = (e) => res({ said: "", answer: "Chrome could not hear: " + e.error });
+    sr.onend = () => { V.sr = null; $("mic").classList.remove("on"); };
+    sr.start();
+  });
+}
+$("mic").onpointerdown = (e) => { e.preventDefault(); if (V.mr) return voiceStop(); V.t = Date.now(); voiceStart(); };  // tap: start, tap again: stop
+$("mic").onpointerup = (e) => { e.preventDefault(); if (V.mr && Date.now() - V.t > 400) voiceStop(); };  // hold: talk, release: done
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && e.altKey && !V.mr) { e.preventDefault(); voiceStart(); } });
+document.addEventListener("keyup", (e) => { if (e.code === "Space" && V.mr && e.altKey) { e.preventDefault(); voiceStop(); } });
 
 /* ---------- Record (mic, plus a browser tab's sound for online meetings) ---------- */
 const R = { mr: null, chunks: [], streams: [], ctx: null, t0: 0, timer: 0 };
@@ -190,7 +256,7 @@ async function stopRec(upload) {
   $("rec-go").classList.remove("on"); document.querySelector("#rec [data-close]").disabled = false; $("rec-save").disabled = true;
   $("rec-hint").textContent = "Mic only. Tick below to also capture a Google Meet or Zoom tab."; $("timer").textContent = "00:00";
   if (!upload) return;
-  const fd = new FormData(); fd.append("file", blob, "meeting.webm"); fd.append("title", $("rec-title").value); fd.append("attendees", $("rec-people").value);
+  const fd = new FormData(); fd.append("file", blob, "meeting.webm"); fd.append("title", $("rec-title").value); fd.append("attendees", $("rec-people").value); fd.append("calendar_id", $("rec-cal").value); $("rec-cal").value = "";
   $("rec").close(); toast("Uploading. Transcribing with Sarvam next.");
   try { await post("/api/meetings/audio", null, fd); S.tab = "today"; refresh(); } catch (err) { toast("Upload failed: " + err.message); }
 }
@@ -198,8 +264,8 @@ async function stopRec(upload) {
 /* ---------- Notes ---------- */
 $("notes-btn").onclick = () => $("notes").showModal();
 $("n-save").onclick = async () => {
-  try { await post("/api/meetings/notes", { title: $("n-title").value, attendees: $("n-people").value, text: $("n-text").value });
-    $("notes").close(); $("n-text").value = ""; S.tab = "today"; toast("Finding the action items."); refresh(); } catch (err) { toast(err.message); }
+  try { await post("/api/meetings/notes", { title: $("n-title").value, attendees: $("n-people").value, text: $("n-text").value, calendar_id: $("n-cal").value });
+    $("notes").close(); $("n-text").value = ""; $("n-cal").value = ""; S.tab = "today"; toast("Finding the action items."); refresh(); } catch (err) { toast(err.message); }
 };
 document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { S.tab = b.dataset.t; render(); }));

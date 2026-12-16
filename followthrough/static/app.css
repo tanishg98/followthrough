@@ -90,3 +90,19 @@ h1{font-size:22px;letter-spacing:-.02em;margin:8px 0 4px}
 .hint{font-size:12px;color:var(--ink3)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:550;z-index:20}
 @media (max-width:760px){.top{flex-wrap:wrap}.tabs{order:3;width:100%}.col,.ask{padding-left:16px;padding-right:16px}}
+
+/* live meetings from the calendar */
+.live{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:10px}
+.live .when{font-size:12px;color:var(--ink3);min-width:92px}
+.live .t{font-weight:600}
+.live .m{color:var(--ink3);font-size:12.5px}
+.live .now{color:var(--amber)}
+.live .sp{flex:1}
+/* mic */
+.mic{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink2)}
+.mic span{width:10px;height:14px;border-radius:5px;background:currentColor;position:relative}
+.mic span::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-5px;height:6px;border:2px solid currentColor;border-top:0;border-radius:0 0 9px 9px}
+.mic.on{background:var(--red);border-color:transparent;color:#fff;animation:pulse 1s infinite}
+.mic.busy{opacity:.5}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(240,122,128,.25)}}
+.answer .said{color:var(--ink3);font-size:12.5px;margin-bottom:4px}

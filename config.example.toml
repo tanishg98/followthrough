@@ -32,3 +32,16 @@ cli_model = "opus"
 [stt]
 model = "saaras:v4"
 mode = "codemix"            # Hinglish
+
+[calendar]
+enabled = true              # after `ft gmail-auth`: today's meetings in the app, one-click Record, pick up recordings when a meeting ends
+refresh_minutes = 5
+solo_events = false         # true: also show calendar blocks with nobody else invited
+
+[wispr]
+auto = true                 # pick up finished Wispr Flow meetings from this Mac every minute, no clicks
+days = 1
+
+[voice]
+enabled = true              # the mic button: say "approve the recap", "mark 3 done", "what is Akshay late on"
+language = "unknown"        # Sarvam language hint for commands: unknown (auto), en-IN, hi-IN
